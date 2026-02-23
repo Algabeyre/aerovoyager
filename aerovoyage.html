@@ -1,0 +1,1566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AeroVoyage — Premium Flight Search</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+  /* ════════════════════════════════════════════
+     RESET & VARIABLES
+  ════════════════════════════════════════════ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy:        #0A0F2C;
+    --midnight:    #111827;
+    --panel:       #141B35;
+    --border:      rgba(255,255,255,0.08);
+    --blue:        #2D7DD2;
+    --accent:      #38BDF8;
+    --accent-glow: rgba(56,189,248,0.25);
+    --white:       #F8FAFF;
+    --grey:        #8B95A6;
+    --green:       #16a34a;
+    --radius:      14px;
+    --t:           0.25s cubic-bezier(.4,0,.2,1);
+  }
+  html { scroll-behavior: smooth; }
+  body { font-family: 'DM Sans', sans-serif; background: #EEF2FA; color: var(--midnight); min-height: 100vh; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--navy); }
+  ::-webkit-scrollbar-thumb { background: var(--blue); border-radius: 3px; }
+
+  /* ════════════════════════════════════════════
+     NAVBAR
+  ════════════════════════════════════════════ */
+  .navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; gap: 2rem; padding: 1rem 5%;
+    background: rgba(10,15,44,0.82); backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+  }
+  .logo { font-family:'Playfair Display',serif; font-size:1.35rem; font-weight:700; color:var(--white); text-decoration:none; display:flex; align-items:center; gap:.4rem; }
+  .logo-star { color: var(--accent); }
+  .nav-links { list-style:none; display:flex; gap:2rem; margin-left:auto; }
+  .nav-links a { color:rgba(248,250,255,.6); text-decoration:none; font-size:.88rem; font-weight:500; transition:color var(--t); }
+  .nav-links a:hover { color: var(--accent); }
+  .nav-cta { background:var(--accent); color:var(--navy); padding:.48rem 1.3rem; border-radius:50px; font-weight:700; font-size:.83rem; text-decoration:none; transition:background var(--t),transform var(--t); }
+  .nav-cta:hover { background:#60caff; transform:translateY(-1px); }
+
+  /* ════════════════════════════════════════════
+     NAV AUTH WIDGET
+  ════════════════════════════════════════════ */
+  .nav-auth { position: relative; }
+  .nav-cta  { background:var(--accent); color:var(--navy); padding:.48rem 1.3rem; border-radius:50px; font-weight:700; font-size:.83rem; text-decoration:none; border:none; cursor:pointer; font-family:'DM Sans',sans-serif; transition:background var(--t),transform var(--t); white-space:nowrap; }
+  .nav-cta:hover { background:#60caff; transform:translateY(-1px); }
+
+  /* Logged-in avatar button */
+  .user-btn {
+    display:flex; align-items:center; gap:.55rem;
+    background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.25);
+    border-radius:50px; padding:.38rem .9rem .38rem .42rem;
+    cursor:pointer; color:var(--white); font-family:'DM Sans',sans-serif;
+    font-size:.83rem; font-weight:600; transition:background var(--t);
+  }
+  .user-btn:hover { background:rgba(56,189,248,.22); }
+  .user-avatar {
+    width:30px; height:30px; border-radius:50%;
+    background:linear-gradient(135deg,var(--blue),var(--accent));
+    display:flex; align-items:center; justify-content:center;
+    font-size:.82rem; font-weight:800; color:var(--navy); flex-shrink:0;
+  }
+
+  /* Dropdown menu */
+  .user-dropdown {
+    position:absolute; top:calc(100% + .6rem); right:0;
+    background:#fff; border-radius:14px; min-width:200px;
+    box-shadow:0 12px 40px rgba(10,15,44,.18); border:1px solid #e2eaf5;
+    padding:.5rem; z-index:200; opacity:0; pointer-events:none;
+    transform:translateY(-8px) scale(.97); transition:all .2s cubic-bezier(.4,0,.2,1);
+  }
+  .user-dropdown.open { opacity:1; pointer-events:all; transform:translateY(0) scale(1); }
+  .dd-header { padding:.7rem .9rem .4rem; border-bottom:1px solid #f0f4fa; margin-bottom:.35rem; }
+  .dd-name  { font-weight:700; font-size:.9rem; color:var(--midnight); }
+  .dd-email { font-size:.73rem; color:var(--grey); margin-top:.1rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:170px; }
+  .dd-item  { display:flex; align-items:center; gap:.6rem; width:100%; background:transparent; border:none; text-align:left; padding:.6rem .9rem; border-radius:9px; font-family:'DM Sans',sans-serif; font-size:.85rem; color:var(--midnight); cursor:pointer; transition:background var(--t); }
+  .dd-item:hover { background:#f4f7fd; }
+  .dd-item.danger { color:#dc2626; }
+  .dd-item.danger:hover { background:#fff5f5; }
+  .dd-icon { font-size:1rem; }
+
+  /* ════════════════════════════════════════════
+     AUTH MODAL
+  ════════════════════════════════════════════ */
+  .auth-overlay {
+    position:fixed; inset:0; background:rgba(6,11,34,.8);
+    backdrop-filter:blur(10px); z-index:300;
+    display:flex; align-items:center; justify-content:center; padding:1.5rem;
+    opacity:0; pointer-events:none; transition:opacity .25s;
+  }
+  .auth-overlay.open { opacity:1; pointer-events:all; }
+
+  .auth-modal {
+    background:#fff; border-radius:24px; max-width:420px; width:100%;
+    box-shadow:0 40px 100px rgba(6,11,34,.35);
+    transform:scale(.92) translateY(14px);
+    transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+    overflow:hidden; position:relative;
+  }
+  .auth-overlay.open .auth-modal { transform:scale(1) translateY(0); }
+
+  /* Decorative top banner */
+  .auth-banner {
+    background:linear-gradient(135deg,var(--navy) 0%,#0e2050 100%);
+    padding:2rem 2rem 1.5rem; text-align:center; position:relative; overflow:hidden;
+  }
+  .auth-banner::before { content:''; position:absolute; inset:0; background-image:radial-gradient(circle,rgba(56,189,248,.12) 1px,transparent 1px); background-size:24px 24px; }
+  .auth-banner-logo { font-family:'Playfair Display',serif; font-size:1.5rem; font-weight:700; color:var(--white); display:flex; align-items:center; justify-content:center; gap:.4rem; position:relative; }
+  .auth-banner-logo span { color:var(--accent); }
+  .auth-banner-sub { font-size:.78rem; color:rgba(248,250,255,.55); margin-top:.3rem; position:relative; }
+
+  /* Tab switcher */
+  .auth-tabs { display:flex; background:#f4f7fd; margin:1.4rem 1.6rem .1rem; border-radius:12px; padding:.25rem; }
+  .auth-tab  { flex:1; padding:.55rem; border-radius:9px; border:none; background:transparent; font-family:'DM Sans',sans-serif; font-size:.85rem; font-weight:600; color:var(--grey); cursor:pointer; transition:all var(--t); }
+  .auth-tab.active { background:#fff; color:var(--midnight); box-shadow:0 2px 8px rgba(10,15,44,.1); }
+
+  /* Form */
+  .auth-body  { padding:.6rem 1.6rem 1.6rem; }
+  .auth-panel { display:none; }
+  .auth-panel.active { display:block; }
+
+  .auth-field { display:flex; flex-direction:column; gap:.35rem; margin-bottom:.8rem; }
+  .auth-field label { font-size:.7rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--grey); }
+  .auth-field input {
+    background:#f4f7fd; border:1.5px solid #e2eaf5; border-radius:11px;
+    color:var(--midnight); font-family:'DM Sans',sans-serif; font-size:.92rem;
+    padding:.68rem 1rem; outline:none; width:100%;
+    transition:border-color var(--t),box-shadow var(--t),background var(--t);
+  }
+  .auth-field input::placeholder { color:#b0bac8; }
+  .auth-field input:focus { border-color:var(--blue); background:#fff; box-shadow:0 0 0 3px rgba(45,125,210,.12); }
+  .auth-field input.auth-err { border-color:#ef4444; box-shadow:0 0 0 3px rgba(239,68,68,.1); }
+
+  .auth-row { display:grid; grid-template-columns:1fr 1fr; gap:.65rem; }
+
+  /* Password eye toggle */
+  .pw-wrap { position:relative; }
+  .pw-wrap input { padding-right:2.8rem; }
+  .pw-eye { position:absolute; right:.9rem; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; color:var(--grey); font-size:1.1rem; line-height:1; padding:0; transition:color var(--t); }
+  .pw-eye:hover { color:var(--blue); }
+
+  /* Error / success message */
+  .auth-msg { font-size:.8rem; border-radius:9px; padding:.6rem .85rem; margin-bottom:.75rem; display:none; }
+  .auth-msg.show { display:block; }
+  .auth-msg.error   { background:#fff5f5; color:#dc2626; border:1px solid #fecaca; }
+  .auth-msg.success { background:#f0fdf4; color:#16a34a; border:1px solid #bbf7d0; }
+
+  /* Strength bar */
+  .strength-wrap { margin-top:.35rem; }
+  .strength-bar { height:4px; border-radius:2px; background:#e2eaf5; overflow:hidden; }
+  .strength-fill { height:100%; border-radius:2px; width:0%; transition:width .3s,background .3s; }
+  .strength-label { font-size:.67rem; color:var(--grey); margin-top:.25rem; }
+
+  /* Forgot link */
+  .auth-forgot { text-align:right; margin-top:-.4rem; margin-bottom:.8rem; }
+  .auth-forgot a { font-size:.78rem; color:var(--blue); text-decoration:none; }
+  .auth-forgot a:hover { text-decoration:underline; }
+
+  /* Divider */
+  .auth-divider { display:flex; align-items:center; gap:.75rem; margin:.9rem 0; color:var(--grey); font-size:.75rem; }
+  .auth-divider::before,.auth-divider::after { content:''; flex:1; height:1px; background:#e2eaf5; }
+
+  /* Social buttons */
+  .auth-socials { display:flex; gap:.6rem; margin-bottom:.9rem; }
+  .social-btn { flex:1; display:flex; align-items:center; justify-content:center; gap:.5rem; padding:.62rem; border-radius:11px; border:1.5px solid #e2eaf5; background:#fff; font-family:'DM Sans',sans-serif; font-size:.83rem; font-weight:600; color:var(--midnight); cursor:pointer; transition:all var(--t); }
+  .social-btn:hover { background:#f4f7fd; border-color:#d1dae8; transform:translateY(-1px); }
+  .social-icon { font-size:1.1rem; }
+
+  /* Submit button */
+  .auth-submit {
+    width:100%; padding:.82rem; border-radius:12px; border:none; cursor:pointer;
+    background:linear-gradient(135deg,var(--blue),var(--accent));
+    color:var(--navy); font-family:'DM Sans',sans-serif; font-size:.95rem; font-weight:700;
+    box-shadow:0 4px 20px rgba(56,189,248,.35);
+    transition:transform var(--t),box-shadow var(--t),opacity var(--t);
+  }
+  .auth-submit:hover { transform:translateY(-2px); box-shadow:0 8px 28px rgba(56,189,248,.45); }
+  .auth-submit:disabled { opacity:.6; cursor:not-allowed; transform:none; }
+
+  /* Terms */
+  .auth-terms { font-size:.72rem; color:var(--grey); text-align:center; margin-top:.75rem; line-height:1.5; }
+  .auth-terms a { color:var(--blue); text-decoration:none; }
+  .auth-terms a:hover { text-decoration:underline; }
+
+  /* Switch link */
+  .auth-switch { text-align:center; font-size:.8rem; color:var(--grey); margin-top:.9rem; }
+  .auth-switch a { color:var(--blue); font-weight:600; text-decoration:none; cursor:pointer; }
+  .auth-switch a:hover { text-decoration:underline; }
+
+  .auth-x { position:absolute; top:.85rem; right:.85rem; background:rgba(255,255,255,.12); border:none; width:30px; height:30px; border-radius:50%; color:rgba(248,250,255,.7); font-size:.9rem; cursor:pointer; transition:background var(--t); }
+  .auth-x:hover { background:rgba(255,255,255,.22); }
+
+  /* Toast notification */
+  .toast {
+    position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--midnight); color:var(--white); font-size:.85rem; font-weight:500;
+    padding:.75rem 1.4rem; border-radius:50px; box-shadow:0 8px 30px rgba(10,15,44,.3);
+    z-index:400; opacity:0; pointer-events:none; white-space:nowrap;
+    transition:opacity .25s,transform .25s;
+  }
+  .toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+
+  /* ════════════════════════════════════════════
+     HERO
+  ════════════════════════════════════════════ */
+  .hero {
+    position:relative; min-height:100vh;
+    display:flex; align-items:center; justify-content:center;
+    padding:7rem 5% 4rem;
+    background:
+      radial-gradient(ellipse 80% 55% at 15% 30%, rgba(45,125,210,.4) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 85% 70%, rgba(56,189,248,.2) 0%, transparent 55%),
+      linear-gradient(160deg, #060b22 0%, #0d1538 40%, #0e2050 70%, #071230 100%);
+    overflow:hidden;
+  }
+  .hero::before { content:''; position:absolute; inset:0; pointer-events:none; background-image:radial-gradient(circle, rgba(56,189,248,.13) 1px, transparent 1px); background-size:36px 36px; }
+  .hero::after  { content:''; position:absolute; bottom:-80px; right:-60px; width:420px; height:420px; border-radius:50%; background:radial-gradient(circle, rgba(56,189,248,.15) 0%, transparent 70%); pointer-events:none; }
+  .hero-content { position:relative; z-index:2; width:100%; max-width:900px; text-align:center; }
+
+  .hero-eyebrow { font-size:.75rem; font-weight:600; letter-spacing:.22em; text-transform:uppercase; color:var(--accent); margin-bottom:.9rem; opacity:0; animation:fadeUp .7s .1s forwards; }
+  .hero-title   { font-family:'Playfair Display',serif; font-size:clamp(2.4rem,6vw,4rem); line-height:1.15; color:var(--white); margin-bottom:1.8rem; opacity:0; animation:fadeUp .7s .22s forwards; }
+  .hero-title em { font-style:italic; color:var(--accent); }
+
+  /* Restore banner */
+  .restore-banner {
+    display:none; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap;
+    background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.25); border-radius:12px;
+    padding:.75rem 1.2rem; margin-bottom:1.1rem; font-size:.82rem; color:rgba(248,250,255,.75);
+    opacity:0; animation:fadeUp .5s forwards;
+  }
+  .restore-banner.show { display:flex; }
+  .restore-banner strong { color:var(--accent); }
+  .rb-actions { display:flex; gap:.5rem; }
+  .rb-btn { background:var(--accent); color:var(--navy); border:none; border-radius:8px; padding:.35rem .85rem; font-family:'DM Sans',sans-serif; font-size:.78rem; font-weight:700; cursor:pointer; transition:background var(--t); }
+  .rb-btn:hover { background:#60caff; }
+  .rb-dismiss { background:transparent; color:rgba(248,250,255,.4); border:none; font-size:1rem; padding:.2rem .5rem; cursor:pointer; }
+
+  /* Trip toggle */
+  .trip-toggle { display:inline-flex; gap:.25rem; background:rgba(255,255,255,.06); border:1px solid var(--border); border-radius:50px; padding:.28rem; margin-bottom:1.5rem; opacity:0; animation:fadeUp .7s .32s forwards; }
+  .trip-btn { background:transparent; border:none; color:rgba(248,250,255,.5); font-family:'DM Sans',sans-serif; font-size:.8rem; font-weight:500; padding:.42rem 1.1rem; border-radius:50px; cursor:pointer; transition:all var(--t); white-space:nowrap; }
+  .trip-btn.active,.trip-btn:hover { background:var(--accent); color:var(--navy); font-weight:700; }
+
+  /* ════════════════════════════════════════════
+     SEARCH FORM
+  ════════════════════════════════════════════ */
+  .search-form { background:rgba(10,15,44,.78); backdrop-filter:blur(24px); border:1px solid var(--border); border-radius:22px; padding:2rem; opacity:0; animation:fadeUp .7s .42s forwards; }
+  .form-grid { display:grid; grid-template-columns:1fr 44px 1fr 1fr 1fr; gap:.7rem; align-items:end; margin-bottom:1.1rem; }
+  .form-field { display:flex; flex-direction:column; gap:.42rem; }
+  .form-field label { display:flex; align-items:center; gap:.3rem; font-size:.68rem; font-weight:700; letter-spacing:.12em; text-transform:uppercase; color:var(--accent); }
+  .form-field label svg { width:12px; height:12px; fill:var(--accent); flex-shrink:0; }
+  .form-field input,.form-field select { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.13); border-radius:10px; color:var(--white); font-family:'DM Sans',sans-serif; font-size:.93rem; padding:.72rem 1rem; width:100%; outline:none; transition:border-color var(--t),background var(--t),box-shadow var(--t); -webkit-appearance:none; appearance:none; }
+  .form-field input::placeholder { color:rgba(139,149,166,.7); }
+  .form-field input:focus,.form-field select:focus { border-color:var(--accent); background:rgba(56,189,248,.09); box-shadow:0 0 0 3px var(--accent-glow); }
+  input[type="date"]::-webkit-calendar-picker-indicator { filter:invert(1) opacity(.4); cursor:pointer; }
+  .form-field select { background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%238B95A6'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right 1rem center; padding-right:2.5rem; cursor:pointer; }
+  .form-field select option { background:var(--panel); color:var(--white); }
+
+  .swap-btn { align-self:end; width:44px; height:46px; border-radius:10px; background:rgba(56,189,248,.12); border:1px solid rgba(56,189,248,.25); color:var(--accent); cursor:pointer; display:flex; align-items:center; justify-content:center; transition:all var(--t); flex-shrink:0; }
+  .swap-btn svg { width:18px; height:18px; fill:currentColor; }
+  .swap-btn:hover { background:var(--accent); color:var(--navy); transform:rotate(180deg); }
+
+  .search-btn { width:100%; display:flex; align-items:center; justify-content:center; gap:.55rem; padding:1rem; border-radius:12px; border:none; cursor:pointer; background:linear-gradient(135deg,var(--blue) 0%,var(--accent) 100%); color:var(--navy); font-family:'DM Sans',sans-serif; font-size:.97rem; font-weight:700; letter-spacing:.04em; box-shadow:0 4px 24px rgba(56,189,248,.35); transition:transform var(--t),box-shadow var(--t),opacity var(--t); }
+  .search-btn svg { width:17px; height:17px; fill:currentColor; }
+  .search-btn:hover { transform:translateY(-2px); box-shadow:0 8px 32px rgba(56,189,248,.48); }
+  .search-btn:active { transform:translateY(0); }
+  .search-btn:disabled { opacity:.6; cursor:not-allowed; transform:none !important; box-shadow:none !important; }
+
+  /* ════════════════════════════════════════════
+     LOADING ANIMATION  ✈
+  ════════════════════════════════════════════ */
+  .loader { display:none; flex-direction:column; align-items:center; gap:1.4rem; padding:4.5rem 0; }
+  .loader.visible { display:flex; }
+
+  .plane-runway { position:relative; width:300px; height:48px; }
+  .runway-line { position:absolute; top:50%; left:0; right:0; height:2px; background:rgba(56,189,248,.15); transform:translateY(-50%); border-radius:1px; }
+  .plane-emoji { position:absolute; top:50%; transform:translateY(-58%); font-size:2rem; line-height:1; animation:flyAcross 2s cubic-bezier(.4,0,.6,1) infinite; filter:drop-shadow(0 0 10px rgba(56,189,248,.55)); }
+  .plane-wake  { position:absolute; top:50%; left:0; height:2px; background:linear-gradient(to right,transparent,rgba(56,189,248,.5)); transform:translateY(-50%); border-radius:1px; animation:wakeGrow 2s cubic-bezier(.4,0,.6,1) infinite; transform-origin:left; }
+
+  .progress-wrap { width:300px; height:5px; background:rgba(255,255,255,.08); border-radius:3px; overflow:hidden; }
+  .progress-bar  { height:100%; width:0%; background:linear-gradient(90deg,var(--blue),var(--accent)); border-radius:3px; transition:width .1s linear; }
+
+  .loader-msg  { font-size:.88rem; color:var(--grey); animation:blink 1.4s ease infinite alternate; }
+  .loader-tip  { font-size:.75rem; color:rgba(139,149,166,.55); text-align:center; max-width:270px; line-height:1.55; }
+
+  /* ════════════════════════════════════════════
+     RESULTS
+  ════════════════════════════════════════════ */
+  .results-section { max-width:1020px; margin:0 auto; padding:3rem 5% 6rem; }
+  .results-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:1rem; margin-bottom:1.2rem; }
+  .results-header h2 { font-family:'Playfair Display',serif; font-size:1.55rem; color:var(--midnight); }
+  .results-header p  { font-size:.83rem; color:var(--grey); margin-top:.2rem; }
+
+  /* Controls bar */
+  .controls-row { display:flex; align-items:flex-end; gap:1.5rem; flex-wrap:wrap; margin-bottom:1.4rem; padding:1.2rem 1.4rem; background:#fff; border-radius:14px; box-shadow:0 2px 12px rgba(10,15,44,.07); border:1px solid #e2eaf5; }
+
+  /* Sort dropdown */
+  .ctrl-group { display:flex; flex-direction:column; gap:.3rem; }
+  .ctrl-label { font-size:.67rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--grey); }
+  .sort-select { background:#f4f7fd; border:1.5px solid #e2eaf5; border-radius:10px; color:var(--midnight); font-family:'DM Sans',sans-serif; font-size:.88rem; font-weight:600; padding:.55rem 2.2rem .55rem .9rem; outline:none; cursor:pointer; -webkit-appearance:none; appearance:none; background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%232D7DD2'/%3E%3C/svg%3E"); background-repeat:no-repeat; background-position:right .8rem center; transition:border-color var(--t),box-shadow var(--t); }
+  .sort-select:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(45,125,210,.12); }
+
+  /* Price slider */
+  .price-filter { flex:1; min-width:220px; }
+  .price-filter-label { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:.5rem; }
+  .price-filter-label .pfl-left { font-size:.67rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--grey); }
+  .price-filter-label .pfl-val  { font-size:1rem; font-weight:700; color:var(--blue); }
+  .slider-wrap { position:relative; height:20px; display:flex; align-items:center; }
+  .slider-track-bg { position:absolute; left:0; right:0; height:6px; background:#e2eaf5; border-radius:3px; }
+  .slider-fill { position:absolute; left:0; height:6px; background:linear-gradient(90deg,var(--blue),var(--accent)); border-radius:3px; pointer-events:none; }
+  input[type="range"].price-range { -webkit-appearance:none; appearance:none; position:relative; width:100%; height:6px; background:transparent; margin:0; cursor:pointer; outline:none; z-index:1; }
+  input[type="range"].price-range::-webkit-slider-thumb { -webkit-appearance:none; width:22px; height:22px; border-radius:50%; background:#fff; border:3px solid var(--blue); box-shadow:0 2px 8px rgba(45,125,210,.3); cursor:pointer; transition:border-color var(--t),transform var(--t); }
+  input[type="range"].price-range::-webkit-slider-thumb:hover { border-color:var(--accent); transform:scale(1.15); }
+  input[type="range"].price-range::-moz-range-thumb { width:22px; height:22px; border-radius:50%; border:3px solid var(--blue); background:#fff; cursor:pointer; }
+
+  /* No-results */
+  .no-results { display:none; text-align:center; padding:3rem 1rem; color:var(--grey); }
+  .no-results.show { display:block; }
+  .no-results .nr-icon { font-size:3rem; margin-bottom:.75rem; opacity:.35; }
+  .no-results h3 { font-family:'Playfair Display',serif; font-size:1.3rem; color:var(--midnight); margin-bottom:.4rem; }
+
+  /* Cards */
+  .cards-grid { display:flex; flex-direction:column; gap:1rem; }
+
+  /* ════════════════════════════════════════════
+     FLIGHT CARD
+  ════════════════════════════════════════════ */
+  .flight-card { background:#fff; border-radius:var(--radius); box-shadow:0 4px 28px rgba(10,15,44,.09); border:1px solid #e2eaf5; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:1.5rem; padding:1.4rem 1.8rem; transition:transform var(--t),box-shadow var(--t),border-color var(--t); opacity:0; animation:cardIn .4s forwards; }
+  .flight-card:hover { transform:translateY(-3px); box-shadow:0 14px 42px rgba(10,15,44,.14); border-color:rgba(45,125,210,.3); }
+
+  .card-airline { display:flex; flex-direction:column; align-items:center; gap:.35rem; min-width:82px; }
+  .airline-logo { width:50px; height:50px; border-radius:13px; display:flex; align-items:center; justify-content:center; font-size:1.1rem; font-weight:800; color:#fff; }
+  .airline-name { font-size:.71rem; font-weight:700; color:var(--midnight); text-align:center; }
+  .airline-class { font-size:.66rem; color:var(--grey); text-align:center; }
+
+  .card-route { display:flex; align-items:center; gap:1.2rem; flex:1; }
+  .route-point { text-align:center; }
+  .route-time { font-size:1.5rem; font-weight:700; color:var(--midnight); line-height:1; font-variant-numeric:tabular-nums; }
+  .route-code { font-size:.7rem; color:var(--grey); font-weight:700; letter-spacing:.1em; margin-top:.15rem; }
+  .route-line { flex:1; display:flex; flex-direction:column; align-items:center; gap:.22rem; }
+  .route-duration { font-size:.73rem; color:var(--grey); font-weight:500; }
+  .route-bar { position:relative; width:100%; height:1px; background:#d1dae8; }
+  .route-bar::before,.route-bar::after { content:''; position:absolute; width:7px; height:7px; border-radius:50%; background:var(--blue); top:50%; transform:translateY(-50%); }
+  .route-bar::before { left:0; }
+  .route-bar::after  { right:0; }
+  .route-stops { font-size:.67rem; color:var(--grey); }
+  .route-stops.direct { color:var(--green); font-weight:700; }
+
+  .card-price { display:flex; flex-direction:column; align-items:flex-end; gap:.6rem; min-width:135px; }
+  .price-label  { font-size:.68rem; color:var(--grey); letter-spacing:.06em; text-transform:uppercase; }
+  .price-amount { font-size:1.8rem; font-weight:700; color:var(--blue); line-height:1; font-variant-numeric:tabular-nums; }
+  .price-per    { font-size:.67rem; color:var(--grey); margin-top:-.15rem; }
+
+  .book-btn { background:linear-gradient(135deg,var(--blue) 0%,var(--accent) 100%); color:var(--navy); border:none; border-radius:10px; padding:.62rem 1.4rem; font-family:'DM Sans',sans-serif; font-size:.84rem; font-weight:700; cursor:pointer; white-space:nowrap; transition:transform var(--t),box-shadow var(--t); }
+  .book-btn:hover { transform:translateY(-2px); box-shadow:0 6px 20px rgba(56,189,248,.4); }
+
+  .card-badge { display:inline-block; font-size:.61rem; font-weight:700; letter-spacing:.06em; text-transform:uppercase; padding:.22rem .6rem; border-radius:50px; margin-bottom:.15rem; }
+  .badge-best  { background:#fef9c3; color:#854d0e; }
+  .badge-cheap { background:#dcfce7; color:#166534; }
+  .badge-fast  { background:#ede9fe; color:#5b21b6; }
+
+  /* ════════════════════════════════════════════
+     BOOKING MODAL — 3-step
+  ════════════════════════════════════════════ */
+  .modal-overlay { position:fixed; inset:0; background:rgba(6,11,34,.78); backdrop-filter:blur(8px); z-index:200; display:flex; align-items:center; justify-content:center; padding:1.5rem; opacity:0; pointer-events:none; transition:opacity .25s; }
+  .modal-overlay.open { opacity:1; pointer-events:all; }
+
+  .modal { background:#fff; border-radius:22px; max-width:480px; width:100%; box-shadow:0 32px 80px rgba(6,11,34,.3); transform:scale(.92) translateY(12px); transition:transform .35s cubic-bezier(.34,1.56,.64,1); position:relative; overflow:hidden; max-height:90vh; display:flex; flex-direction:column; }
+  .modal-overlay.open .modal { transform:scale(1) translateY(0); }
+
+  /* Step tabs */
+  .modal-steps { display:flex; border-bottom:1px solid #e2eaf5; flex-shrink:0; }
+  .modal-step-tab { flex:1; padding:.85rem; text-align:center; font-size:.7rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--grey); border-bottom:3px solid transparent; transition:color var(--t),border-color var(--t); }
+  .modal-step-tab.active { color:var(--blue); border-color:var(--blue); }
+  .modal-step-tab.done   { color:var(--green); border-color:var(--green); }
+
+  .modal-scroll { overflow-y:auto; flex:1; }
+  .modal-body-wrap { padding:1.8rem 2rem; }
+
+  .step-panel { display:none; }
+  .step-panel.active { display:block; }
+
+  /* Flight summary card inside modal */
+  .booking-summary { background:linear-gradient(135deg,var(--navy) 0%,#0e2050 100%); border-radius:14px; padding:1.4rem; color:var(--white); margin-bottom:1.2rem; }
+  .bs-top { display:flex; align-items:center; gap:.75rem; margin-bottom:1.1rem; }
+  .bs-logo { width:42px; height:42px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:1rem; font-weight:800; color:#fff; flex-shrink:0; }
+  .bs-airline-name { font-weight:700; font-size:.95rem; }
+  .bs-cls  { font-size:.72rem; color:var(--grey); }
+  .bs-route { display:flex; align-items:center; gap:1rem; margin-top:.6rem; }
+  .bs-point { text-align:center; }
+  .bs-time  { font-size:1.35rem; font-weight:700; font-variant-numeric:tabular-nums; }
+  .bs-code  { font-size:.68rem; color:var(--grey); font-weight:700; letter-spacing:.08em; }
+  .bs-mid   { flex:1; display:flex; flex-direction:column; align-items:center; gap:.2rem; }
+  .bs-dur   { font-size:.7rem; color:rgba(248,250,255,.5); }
+  .bs-line  { width:100%; height:1px; background:rgba(255,255,255,.15); }
+
+  .booking-meta { display:grid; grid-template-columns:1fr 1fr; gap:.6rem; margin-bottom:1.2rem; }
+  .bm-item  { background:#f4f7fd; border-radius:10px; padding:.65rem .9rem; }
+  .bm-label { font-size:.65rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--grey); margin-bottom:.12rem; }
+  .bm-value { font-size:.9rem; font-weight:600; color:var(--midnight); }
+
+  .price-breakdown { border-top:1px solid #e2eaf5; padding-top:1rem; }
+  .pb-row   { display:flex; justify-content:space-between; font-size:.85rem; color:var(--grey); margin-bottom:.35rem; }
+  .pb-total { display:flex; justify-content:space-between; font-size:1.1rem; font-weight:700; color:var(--midnight); margin-top:.5rem; padding-top:.5rem; border-top:1px solid #e2eaf5; }
+
+  /* Passenger form */
+  .pax-form { display:flex; flex-direction:column; gap:.85rem; }
+  .pf-row   { display:grid; grid-template-columns:1fr 1fr; gap:.75rem; }
+  .pf-field { display:flex; flex-direction:column; gap:.32rem; }
+  .pf-field label { font-size:.68rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--grey); }
+  .pf-field input { background:#f4f7fd; border:1.5px solid #e2eaf5; border-radius:10px; color:var(--midnight); font-family:'DM Sans',sans-serif; font-size:.9rem; padding:.65rem .9rem; outline:none; transition:border-color var(--t),box-shadow var(--t); width:100%; }
+  .pf-field input::placeholder { color:#b0bac8; }
+  .pf-field input:focus { border-color:var(--blue); box-shadow:0 0 0 3px rgba(45,125,210,.12); }
+  .pf-field input.err { border-color:#ef4444; box-shadow:0 0 0 3px rgba(239,68,68,.1); }
+
+  /* Confirmation screen */
+  .confirmed-screen { text-align:center; padding:.75rem 0 1rem; }
+  .conf-icon  { font-size:3.5rem; display:block; margin-bottom:.7rem; animation:popIn .5s cubic-bezier(.34,1.56,.64,1) forwards; }
+  .conf-title { font-family:'Playfair Display',serif; font-size:1.65rem; color:var(--midnight); margin-bottom:.5rem; }
+  .conf-ref   { display:inline-block; background:linear-gradient(135deg,var(--navy),#0e2050); color:var(--accent); font-size:1.3rem; font-weight:700; letter-spacing:.18em; padding:.55rem 1.5rem; border-radius:10px; margin:.7rem 0 1rem; }
+  .conf-body  { font-size:.85rem; color:var(--grey); line-height:1.65; }
+
+  /* Modal footer */
+  .modal-footer { display:flex; gap:.65rem; padding:1rem 2rem 1.6rem; flex-shrink:0; border-top:1px solid #f0f4fa; }
+  .m-back,.m-next,.m-done { flex:1; padding:.78rem; border-radius:11px; border:none; font-family:'DM Sans',sans-serif; font-size:.9rem; font-weight:700; cursor:pointer; transition:all var(--t); }
+  .m-back { background:#f0f4fa; color:var(--midnight); }
+  .m-back:hover { background:#e2eaf5; }
+  .m-next { background:linear-gradient(135deg,var(--blue),var(--accent)); color:var(--navy); box-shadow:0 4px 16px rgba(56,189,248,.3); }
+  .m-next:hover { transform:translateY(-1px); box-shadow:0 6px 22px rgba(56,189,248,.4); }
+  .m-done { background:var(--navy); color:var(--white); }
+  .m-done:hover { background:var(--blue); }
+
+  .modal-x { position:absolute; top:.85rem; right:.85rem; background:#f0f4fa; border:none; width:32px; height:32px; border-radius:50%; font-size:.9rem; color:var(--grey); cursor:pointer; z-index:1; transition:background var(--t); }
+  .modal-x:hover { background:#e2eaf5; }
+
+  /* ════════════════════════════════════════════
+     FOOTER
+  ════════════════════════════════════════════ */
+  .footer { background:var(--navy); color:rgba(248,250,255,.4); text-align:center; padding:2rem 5%; font-size:.78rem; }
+  .footer-inner { display:flex; flex-direction:column; gap:.4rem; align-items:center; }
+  .footer .logo { font-size:1.1rem; color:rgba(248,250,255,.55); }
+
+  /* ════════════════════════════════════════════
+     KEYFRAMES
+  ════════════════════════════════════════════ */
+  @keyframes fadeUp  { from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes cardIn  { from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes blink   { from{opacity:.6} to{opacity:1} }
+  @keyframes popIn   { from{transform:scale(0);opacity:0} to{transform:scale(1);opacity:1} }
+
+  @keyframes flyAcross {
+    0%   { left:0%  }
+    75%  { left:83% }
+    100% { left:83% }
+  }
+  @keyframes wakeGrow {
+    0%   { width:0%;  opacity:0 }
+    10%  { opacity:1 }
+    75%  { width:85%; opacity:.8 }
+    100% { width:85%; opacity:.8 }
+  }
+
+  /* ════════════════════════════════════════════
+     RESPONSIVE
+  ════════════════════════════════════════════ */
+  @media (max-width:860px) {
+    .form-grid { grid-template-columns:1fr 44px 1fr; }
+    #returnField { grid-column:1; }
+    .passengers-field { grid-column:2/4; }
+    .nav-links { display:none; }
+    .flight-card { grid-template-columns:auto 1fr; }
+    .card-price { grid-column:1/3; flex-direction:row; align-items:center; justify-content:space-between; border-top:1px solid #e2eaf5; padding-top:.9rem; }
+    .price-label,.price-per { display:none; }
+    .controls-row { flex-direction:column; align-items:stretch; }
+    .price-filter { max-width:100%; }
+  }
+  @media (max-width:560px) {
+    .navbar { padding:.85rem 4%; }
+    .hero   { padding:6rem 4% 3rem; }
+    .trip-btn { padding:.38rem .8rem; font-size:.76rem; }
+    .search-form { padding:1.25rem; }
+    .form-grid { grid-template-columns:1fr; }
+    .swap-btn { display:none; }
+    #returnField,.passengers-field { grid-column:1; }
+    .flight-card { grid-template-columns:1fr; padding:1.1rem 1.2rem; gap:.85rem; }
+    .card-airline { flex-direction:row; min-width:unset; }
+    .card-price { grid-column:1; flex-direction:row; align-items:center; justify-content:space-between; border-top:1px solid #e2eaf5; padding-top:.75rem; }
+    .pf-row { grid-template-columns:1fr; }
+    .booking-meta { grid-template-columns:1fr; }
+    .modal-body-wrap { padding:1.2rem 1.2rem; }
+    .modal-footer { padding:1rem 1.2rem 1.4rem; }
+  }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════ NAVBAR ══════════════ -->
+<nav class="navbar">
+  <a class="logo" href="#"><span class="logo-star">✦</span> AeroVoyage</a>
+  <ul class="nav-links">
+    <li><a href="#">Flights</a></li>
+    <li><a href="#">Hotels</a></li>
+    <li><a href="#">Deals</a></li>
+  </ul>
+  <!-- Auth nav area: shows Sign In button OR user avatar menu -->
+  <div class="nav-auth" id="navAuth">
+    <button class="nav-cta" id="navSignInBtn">Sign In</button>
+  </div>
+</nav>
+
+<!-- ══════════════ HERO ══════════════ -->
+<header class="hero">
+  <div class="hero-content">
+    <p class="hero-eyebrow">Your journey begins here</p>
+    <h1 class="hero-title">Fly the world<br /><em>on your terms.</em></h1>
+
+    <!-- LocalStorage restore banner -->
+    <div class="restore-banner" id="restoreBanner">
+      <span>🕐 Last search: <strong id="restoreLabel"></strong></span>
+      <div class="rb-actions">
+        <button class="rb-btn" id="restoreBtn">Restore</button>
+        <button class="rb-dismiss" id="dismissRestore">✕</button>
+      </div>
+    </div>
+
+    <!-- Trip toggle -->
+    <div class="trip-toggle">
+      <button class="trip-btn active" data-type="roundtrip">Round Trip</button>
+      <button class="trip-btn" data-type="oneway">One Way</button>
+      <button class="trip-btn" data-type="multicity">Multi-City</button>
+    </div>
+
+    <!-- Search form -->
+    <form class="search-form" id="searchForm" novalidate>
+      <div class="form-grid">
+
+        <div class="form-field">
+          <label for="from">
+            <svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg>
+            From
+          </label>
+          <input type="text" id="from" placeholder="City or airport" value="New York (JFK)" required />
+        </div>
+
+        <button type="button" class="swap-btn" id="swapBtn" title="Swap cities">
+          <svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg>
+        </button>
+
+        <div class="form-field">
+          <label for="to">
+            <svg viewBox="0 0 24 24"><path d="M21 3L3 10.53v.98l6.84 2.65L12.48 21h.98L21 3z"/></svg>
+            To
+          </label>
+          <input type="text" id="to" placeholder="City or airport" value="London (LHR)" required />
+        </div>
+
+        <div class="form-field">
+          <label for="departure">
+            <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+            Departure
+          </label>
+          <input type="date" id="departure" required />
+        </div>
+
+        <div class="form-field" id="returnField">
+          <label for="returnDate">
+            <svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg>
+            Return
+          </label>
+          <input type="date" id="returnDate" />
+        </div>
+
+        <div class="form-field passengers-field">
+          <label for="passengers">
+            <svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+            Passengers
+          </label>
+          <select id="passengers">
+            <option value="1">1 Adult</option>
+            <option value="2">2 Adults</option>
+            <option value="3">3 Adults</option>
+            <option value="4">4 Adults</option>
+            <option value="5">5 Adults</option>
+          </select>
+        </div>
+
+      </div>
+      <button type="submit" class="search-btn" id="searchBtn">
+        <svg viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+        Search Flights
+      </button>
+    </form>
+  </div>
+</header>
+
+<!-- ══════════════ RESULTS ══════════════ -->
+<main class="results-section" id="resultsSection">
+
+  <!-- ✈ LOADING ANIMATION -->
+  <div class="loader" id="loader">
+    <div class="plane-runway">
+      <div class="runway-line"></div>
+      <div class="plane-wake"></div>
+      <div class="plane-emoji">✈️</div>
+    </div>
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <p class="loader-msg" id="loaderMsg">Scanning 500+ airlines…</p>
+    <p class="loader-tip" id="loaderTip"></p>
+  </div>
+
+  <!-- Results header -->
+  <div class="results-header" id="resultsHeader" style="display:none">
+    <div>
+      <h2 id="resultsTitle">Flights Found</h2>
+      <p id="resultsSubtitle"></p>
+    </div>
+  </div>
+
+  <!-- Controls: sort + price filter -->
+  <div class="controls-row" id="controlsRow" style="display:none">
+
+    <div class="ctrl-group">
+      <div class="ctrl-label">Sort by</div>
+      <select class="sort-select" id="sortSelect">
+        <option value="price_asc">💰 Price: Low → High</option>
+        <option value="price_desc">💎 Price: High → Low</option>
+        <option value="duration">⚡ Shortest Duration</option>
+        <option value="departure">🌅 Earliest Departure</option>
+      </select>
+    </div>
+
+    <div class="price-filter">
+      <div class="price-filter-label">
+        <span class="pfl-left">Max Price</span>
+        <span class="pfl-val" id="priceVal">$5,000</span>
+      </div>
+      <div class="slider-wrap">
+        <div class="slider-track-bg"></div>
+        <div class="slider-fill" id="sliderFill"></div>
+        <input type="range" class="price-range" id="priceSlider" min="0" max="5000" value="5000" step="10" />
+      </div>
+    </div>
+
+  </div>
+
+  <!-- No results -->
+  <div class="no-results" id="noResults">
+    <div class="nr-icon">🔍</div>
+    <h3>No flights in this price range</h3>
+    <p>Try raising the max price slider to see more results.</p>
+  </div>
+
+  <!-- Flight cards -->
+  <div class="cards-grid" id="cardsGrid"></div>
+</main>
+
+<!-- ══════════════ BOOKING MODAL (3-step) ══════════════ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal" role="dialog" aria-modal="true">
+    <button class="modal-x" id="modalX" aria-label="Close">✕</button>
+
+    <!-- Step tabs -->
+    <div class="modal-steps">
+      <div class="modal-step-tab active" id="mTab1">1 · Review</div>
+      <div class="modal-step-tab"        id="mTab2">2 · Details</div>
+      <div class="modal-step-tab"        id="mTab3">3 · Confirmed</div>
+    </div>
+
+    <div class="modal-scroll">
+      <div class="modal-body-wrap">
+
+        <!-- Step 1: review -->
+        <div class="step-panel active" id="mStep1">
+          <div class="booking-summary" id="mSummary"></div>
+          <div class="booking-meta"    id="mMeta"></div>
+          <div class="price-breakdown" id="mPricing"></div>
+        </div>
+
+        <!-- Step 2: passenger details -->
+        <div class="step-panel" id="mStep2">
+          <div class="pax-form">
+            <div class="pf-row">
+              <div class="pf-field"><label for="pf-first">First name</label><input type="text" id="pf-first" placeholder="Jane" /></div>
+              <div class="pf-field"><label for="pf-last">Last name</label><input type="text" id="pf-last" placeholder="Smith" /></div>
+            </div>
+            <div class="pf-row">
+              <div class="pf-field"><label for="pf-email">Email</label><input type="email" id="pf-email" placeholder="jane@email.com" /></div>
+              <div class="pf-field"><label for="pf-passport">Passport No.</label><input type="text" id="pf-passport" placeholder="AB1234567" /></div>
+            </div>
+            <div class="pf-row">
+              <div class="pf-field"><label for="pf-card">Card number</label><input type="text" id="pf-card" placeholder="•••• •••• •••• ••••" maxlength="19" /></div>
+              <div class="pf-field"><label for="pf-expiry">Expiry</label><input type="text" id="pf-expiry" placeholder="MM / YY" maxlength="7" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: confirmed -->
+        <div class="step-panel" id="mStep3">
+          <div class="confirmed-screen">
+            <span class="conf-icon">✅</span>
+            <div class="conf-title">Booking Confirmed!</div>
+            <div class="conf-ref" id="confRef">——</div>
+            <p class="conf-body" id="confBody"></p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button class="m-back" id="mBack" style="display:none">← Back</button>
+      <button class="m-next" id="mNext">Review Booking →</button>
+      <button class="m-done" id="mDone" style="display:none">Done ✓</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ AUTH MODAL ══════════════ -->
+<div class="auth-overlay" id="authOverlay">
+  <div class="auth-modal" role="dialog" aria-modal="true" aria-label="Sign In / Sign Up">
+
+    <!-- Decorative header -->
+    <div class="auth-banner">
+      <button class="auth-x" id="authX" aria-label="Close">✕</button>
+      <div class="auth-banner-logo"><span>✦</span> AeroVoyage</div>
+      <p class="auth-banner-sub">Your premium travel companion</p>
+    </div>
+
+    <!-- Sign In / Sign Up tabs -->
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tabSignIn">Sign In</button>
+      <button class="auth-tab"        id="tabSignUp">Create Account</button>
+    </div>
+
+    <div class="auth-body">
+
+      <!-- ── SIGN IN PANEL ── -->
+      <div class="auth-panel active" id="panelSignIn">
+
+        <!-- Error / success message -->
+        <div class="auth-msg" id="siMsg"></div>
+
+        <!-- Social login (cosmetic) -->
+        <div class="auth-socials">
+          <button class="social-btn" onclick="showToast('Social login coming soon!')">
+            <span class="social-icon">🇬</span> Google
+          </button>
+          <button class="social-btn" onclick="showToast('Social login coming soon!')">
+            <span class="social-icon">🍎</span> Apple
+          </button>
+        </div>
+        <div class="auth-divider">or continue with email</div>
+
+        <div class="auth-field">
+          <label for="si-email">Email address</label>
+          <input type="email" id="si-email" placeholder="jane@email.com" autocomplete="email" />
+        </div>
+
+        <div class="auth-field">
+          <label for="si-password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="si-password" placeholder="Enter your password" autocomplete="current-password" />
+            <button type="button" class="pw-eye" data-target="si-password">👁</button>
+          </div>
+        </div>
+
+        <div class="auth-forgot"><a href="#" onclick="showToast('Password reset email sent!');return false;">Forgot password?</a></div>
+
+        <button class="auth-submit" id="siSubmit">Sign In →</button>
+
+        <p class="auth-switch">No account? <a id="switchToSignUp">Create one free</a></p>
+      </div>
+
+      <!-- ── SIGN UP PANEL ── -->
+      <div class="auth-panel" id="panelSignUp">
+
+        <div class="auth-msg" id="suMsg"></div>
+
+        <div class="auth-row">
+          <div class="auth-field">
+            <label for="su-first">First name</label>
+            <input type="text" id="su-first" placeholder="Jane" autocomplete="given-name" />
+          </div>
+          <div class="auth-field">
+            <label for="su-last">Last name</label>
+            <input type="text" id="su-last" placeholder="Smith" autocomplete="family-name" />
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label for="su-email">Email address</label>
+          <input type="email" id="su-email" placeholder="jane@email.com" autocomplete="email" />
+        </div>
+
+        <div class="auth-field">
+          <label for="su-password">Password</label>
+          <div class="pw-wrap">
+            <input type="password" id="su-password" placeholder="At least 6 characters" autocomplete="new-password" />
+            <button type="button" class="pw-eye" data-target="su-password">👁</button>
+          </div>
+          <!-- Strength meter -->
+          <div class="strength-wrap">
+            <div class="strength-bar"><div class="strength-fill" id="strengthFill"></div></div>
+            <div class="strength-label" id="strengthLabel">Password strength</div>
+          </div>
+        </div>
+
+        <div class="auth-field">
+          <label for="su-confirm">Confirm password</label>
+          <div class="pw-wrap">
+            <input type="password" id="su-confirm" placeholder="Repeat your password" autocomplete="new-password" />
+            <button type="button" class="pw-eye" data-target="su-confirm">👁</button>
+          </div>
+        </div>
+
+        <button class="auth-submit" id="suSubmit">Create Account →</button>
+
+        <p class="auth-terms">By signing up you agree to our <a href="#">Terms</a> &amp; <a href="#">Privacy Policy</a>.</p>
+        <p class="auth-switch">Already have an account? <a id="switchToSignIn">Sign in</a></p>
+      </div>
+
+    </div><!-- /auth-body -->
+  </div><!-- /auth-modal -->
+</div>
+
+<!-- Toast notification -->
+<div class="toast" id="toast"></div>
+
+<!-- ══════════════ FOOTER ══════════════ -->
+<footer class="footer">
+  <div class="footer-inner">
+    <span class="logo">✦ AeroVoyage</span>
+    <p>© 2025 AeroVoyage Inc. — Premium flight search &amp; booking.</p>
+  </div>
+</footer>
+
+<!-- ══════════════ JAVASCRIPT ══════════════ -->
+<script>
+'use strict';
+
+/* ─── DOM refs ─────────────────────────────────────────── */
+const $ = id => document.getElementById(id);
+const searchForm     = $('searchForm');
+const searchBtn      = $('searchBtn');
+const fromInput      = $('from');
+const toInput        = $('to');
+const departureInput = $('departure');
+const retDateInput   = $('returnDate');
+const paxInput       = $('passengers');
+const swapBtn        = $('swapBtn');
+const tripBtns       = document.querySelectorAll('.trip-btn');
+const returnField    = $('returnField');
+
+const restoreBanner  = $('restoreBanner');
+const restoreLabel   = $('restoreLabel');
+const restoreBtn     = $('restoreBtn');
+const dismissRestore = $('dismissRestore');
+
+const loader         = $('loader');
+const progressBar    = $('progressBar');
+const loaderMsg      = $('loaderMsg');
+const loaderTip      = $('loaderTip');
+const resultsHeader  = $('resultsHeader');
+const resultsTitle   = $('resultsTitle');
+const resultsSub     = $('resultsSubtitle');
+const controlsRow    = $('controlsRow');
+const sortSelect     = $('sortSelect');
+const priceSlider    = $('priceSlider');
+const priceVal       = $('priceVal');
+const sliderFill     = $('sliderFill');
+const cardsGrid      = $('cardsGrid');
+const noResults      = $('noResults');
+
+const modalOverlay   = $('modalOverlay');
+const modalX         = $('modalX');
+const mTab1=$('mTab1'), mTab2=$('mTab2'), mTab3=$('mTab3');
+const mStep1=$('mStep1'), mStep2=$('mStep2'), mStep3=$('mStep3');
+const mSummary=$('mSummary'), mMeta=$('mMeta'), mPricing=$('mPricing');
+const confRef=$('confRef'), confBody=$('confBody');
+const mBack=$('mBack'), mNext=$('mNext'), mDone=$('mDone');
+
+/* ─── State ────────────────────────────────────────────── */
+let allFlights    = [];
+let selectedFlight = null;
+let currentStep   = 1;
+let tripType      = 'roundtrip';
+let progressTimer = null;
+let pVal          = 0;
+
+/* ─── Loading copy ─────────────────────────────────────── */
+const MSGS = ['Scanning 500+ airlines…','Comparing live fares…','Checking seat availability…','Applying best-deal filters…','Almost there…'];
+const TIPS = ['✈️ Booking 2 weeks ahead can save up to 30%.','🌍 Flexible dates often unlock cheaper fares.','🏷️ Economy Plus is great for long-haul flights.','🔄 Connecting flights can save big on distance.'];
+
+/* ─── Init dates ───────────────────────────────────────── */
+(function () {
+  const now = new Date();
+  const dep = new Date(now); dep.setDate(now.getDate() + 14);
+  const ret = new Date(now); ret.setDate(now.getDate() + 21);
+  departureInput.value = toStr(dep);
+  retDateInput.value   = toStr(ret);
+  departureInput.min   = toStr(now);
+  retDateInput.min     = departureInput.value;
+})();
+
+/* ─── LocalStorage restore ─────────────────────────────── */
+(function () {
+  try {
+    const raw = localStorage.getItem('av_search');
+    if (!raw) return;
+    const s = JSON.parse(raw);
+    restoreLabel.textContent = `${s.from} → ${s.to} · ${fmtDate(s.departure)}`;
+    restoreBanner.classList.add('show');
+    restoreBtn.onclick = () => { applySearch(s); restoreBanner.classList.remove('show'); };
+    dismissRestore.onclick = () => restoreBanner.classList.remove('show');
+  } catch(_) {}
+})();
+
+function saveSearch() {
+  try {
+    localStorage.setItem('av_search', JSON.stringify({
+      from: fromInput.value.trim(), to: toInput.value.trim(),
+      departure: departureInput.value, returnDate: retDateInput.value,
+      passengers: paxInput.value, tripType,
+    }));
+  } catch(_) {}
+}
+
+function applySearch(s) {
+  fromInput.value      = s.from      || '';
+  toInput.value        = s.to        || '';
+  departureInput.value = s.departure || '';
+  retDateInput.value   = s.returnDate|| '';
+  paxInput.value       = s.passengers|| '1';
+  if (s.tripType) {
+    tripType = s.tripType;
+    tripBtns.forEach(b => b.classList.toggle('active', b.dataset.type === tripType));
+    refreshReturnField();
+  }
+}
+
+/* ─── Trip toggle ──────────────────────────────────────── */
+tripBtns.forEach(b => b.addEventListener('click', () => {
+  tripBtns.forEach(x => x.classList.remove('active'));
+  b.classList.add('active');
+  tripType = b.dataset.type;
+  refreshReturnField();
+}));
+function refreshReturnField() {
+  const ow = tripType === 'oneway';
+  returnField.style.opacity      = ow ? '.3' : '1';
+  returnField.style.pointerEvents = ow ? 'none' : '';
+}
+
+/* ─── Swap ─────────────────────────────────────────────── */
+swapBtn.addEventListener('click', () => { [fromInput.value, toInput.value] = [toInput.value, fromInput.value]; });
+
+/* ─── Date guard ───────────────────────────────────────── */
+departureInput.addEventListener('change', () => {
+  if (retDateInput.value && retDateInput.value < departureInput.value) retDateInput.value = departureInput.value;
+  retDateInput.min = departureInput.value;
+});
+
+/* ─── Sort & filter ────────────────────────────────────── */
+sortSelect.addEventListener('change', applyFilters);
+priceSlider.addEventListener('input', applyFilters);
+
+function applyFilters() {
+  const max = parseInt(priceSlider.value);
+  // Update slider UI
+  const pct = ((max - parseInt(priceSlider.min)) / (parseInt(priceSlider.max) - parseInt(priceSlider.min))) * 100;
+  sliderFill.style.width = pct + '%';
+  priceVal.textContent = '$' + max.toLocaleString();
+  // Filter + sort
+  const visible = sortFlights(allFlights.filter(f => f.price <= max), sortSelect.value);
+  noResults.classList.toggle('show', visible.length === 0);
+  renderCards(visible);
+}
+
+function sortFlights(arr, key) {
+  return [...arr].sort((a,b) =>
+    key === 'price_asc'  ? a.price - b.price :
+    key === 'price_desc' ? b.price - a.price :
+    key === 'duration'   ? a.durMins - b.durMins :
+    key === 'departure'  ? a.depTime.localeCompare(b.depTime) : 0
+  );
+}
+
+/* ─── Form submit ──────────────────────────────────────── */
+searchForm.addEventListener('submit', e => {
+  e.preventDefault();
+  if (!fromInput.value.trim())  { shake(fromInput);      return; }
+  if (!toInput.value.trim())    { shake(toInput);        return; }
+  if (!departureInput.value)    { shake(departureInput); return; }
+
+  saveSearch();
+
+  // Reset
+  cardsGrid.innerHTML = '';
+  noResults.classList.remove('show');
+  resultsHeader.style.display = 'none';
+  controlsRow.style.display   = 'none';
+  searchBtn.disabled = true;
+
+  loader.classList.add('visible');
+  $('resultsSection').scrollIntoView({ behavior: 'smooth' });
+  startProgress();
+
+  const delay = 2200 + Math.random() * 600;
+  setTimeout(() => {
+    stopProgress();
+    loader.classList.remove('visible');
+    searchBtn.disabled = false;
+
+    allFlights = generateFlights(fromInput.value.trim(), toInput.value.trim());
+
+    // Calibrate slider to generated prices
+    const maxP = Math.max(...allFlights.map(f => f.price));
+    const ceil = Math.ceil(maxP / 100) * 100 + 300;
+    priceSlider.max   = ceil;
+    priceSlider.value = ceil;
+    sliderFill.style.width = '100%';
+    priceVal.textContent = '$' + ceil.toLocaleString();
+
+    resultsTitle.textContent = `${allFlights.length} Flights Found`;
+    resultsSub.textContent   = `${fromInput.value} → ${toInput.value} · ${fmtDate(departureInput.value)} · ${paxInput.value} passenger${paxInput.value > 1 ? 's' : ''}`;
+    resultsHeader.style.display = 'flex';
+    controlsRow.style.display   = 'flex';
+
+    renderCards(sortFlights(allFlights, sortSelect.value));
+  }, delay);
+});
+
+/* ─── Progress bar animation ───────────────────────────── */
+function startProgress() {
+  pVal = 0;
+  progressBar.style.transition = '';
+  progressBar.style.width = '0%';
+  loaderTip.textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+  let mi = 0;
+  loaderMsg.textContent = MSGS[0];
+  progressTimer = setInterval(() => {
+    const step = (88 - pVal) * 0.055 + 0.3;
+    pVal = Math.min(88, pVal + step);
+    progressBar.style.width = pVal + '%';
+    const ni = Math.min(MSGS.length - 1, Math.floor((pVal / 88) * (MSGS.length - 1)));
+    if (ni !== mi) { mi = ni; loaderMsg.textContent = MSGS[mi]; }
+  }, 80);
+}
+function stopProgress() {
+  clearInterval(progressTimer);
+  progressBar.style.transition = 'width .35s ease';
+  progressBar.style.width = '100%';
+  setTimeout(() => { progressBar.style.width = '0%'; progressBar.style.transition = ''; }, 500);
+}
+
+/* ─── Render cards ─────────────────────────────────────── */
+function renderCards(flights) {
+  cardsGrid.innerHTML = '';
+  flights.forEach((f, i) => cardsGrid.appendChild(buildCard(f, i)));
+}
+
+function buildCard(f, i) {
+  const el = document.createElement('article');
+  el.className = 'flight-card';
+  el.style.animationDelay = `${i * 0.06}s`;
+
+  const badge =
+    f.badge==='best'  ? '<span class="card-badge badge-best">⭐ Best Value</span>' :
+    f.badge==='cheap' ? '<span class="card-badge badge-cheap">💸 Cheapest</span>' :
+    f.badge==='fast'  ? '<span class="card-badge badge-fast">⚡ Fastest</span>' : '';
+
+  el.innerHTML = `
+    <div class="card-airline">
+      <div class="airline-logo" style="background:${f.color}">${f.initials}</div>
+      <div><div class="airline-name">${f.airline}</div><div class="airline-class">${f.cls}</div></div>
+    </div>
+    <div class="card-route">
+      <div class="route-point"><div class="route-time">${f.depTime}</div><div class="route-code">${f.fromCode}</div></div>
+      <div class="route-line">
+        <div class="route-duration">${f.duration}</div>
+        <div class="route-bar"></div>
+        <div class="route-stops ${f.stops===0?'direct':''}">
+          ${f.stops===0?'Direct':f.stops===1?'1 Stop':'2 Stops'}
+        </div>
+      </div>
+      <div class="route-point"><div class="route-time">${f.arrTime}</div><div class="route-code">${f.toCode}</div></div>
+    </div>
+    <div class="card-price">
+      <div>
+        ${badge}
+        <div class="price-label">From</div>
+        <div class="price-amount">$${f.price.toLocaleString()}</div>
+        <div class="price-per">per person</div>
+      </div>
+      <button class="book-btn">Book Now</button>
+    </div>`;
+
+  el.querySelector('.book-btn').addEventListener('click', () => openModal(f));
+  return el;
+}
+
+/* ════════════════════════════════════════════
+   BOOKING MODAL — 3-step flow
+════════════════════════════════════════════ */
+function openModal(f) {
+  selectedFlight = f;
+  currentStep = 1;
+  // Clear step 2 fields
+  ['pf-first','pf-last','pf-email','pf-passport','pf-card','pf-expiry'].forEach(id => {
+    const el = $(id); el.value = ''; el.classList.remove('err');
+  });
+  buildStep1(f);
+  syncModal();
+  modalOverlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+  modalOverlay.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+function syncModal() {
+  // panels
+  [mStep1,mStep2,mStep3].forEach((p,i) => p.classList.toggle('active', i+1===currentStep));
+  // tabs
+  [mTab1,mTab2,mTab3].forEach((t,i) => {
+    t.classList.remove('active','done');
+    if (i+1 < currentStep) t.classList.add('done');
+    if (i+1 === currentStep) t.classList.add('active');
+  });
+  // buttons
+  mBack.style.display = (currentStep>1 && currentStep<3) ? 'block' : 'none';
+  mNext.style.display = currentStep<3 ? 'block' : 'none';
+  mDone.style.display = currentStep===3 ? 'block' : 'none';
+  mNext.textContent = currentStep===1 ? 'Continue →' : 'Confirm & Pay →';
+}
+
+/* Build step 1 HTML */
+function buildStep1(f) {
+  const pax   = parseInt(paxInput.value);
+  const taxes = Math.round(f.price * 0.12 * pax);
+  const fees  = Math.round(f.price * 0.04 * pax);
+  const total = f.price * pax + taxes + fees;
+
+  mSummary.innerHTML = `
+    <div class="bs-top">
+      <div class="bs-logo" style="background:${f.color}">${f.initials}</div>
+      <div><div class="bs-airline-name">${f.airline}</div><div class="bs-cls">${f.cls} · ${f.stops===0?'Direct':f.stops+' Stop'}</div></div>
+    </div>
+    <div class="bs-route">
+      <div class="bs-point"><div class="bs-time">${f.depTime}</div><div class="bs-code">${f.fromCode}</div></div>
+      <div class="bs-mid"><div class="bs-dur">${f.duration}</div><div class="bs-line"></div></div>
+      <div class="bs-point"><div class="bs-time">${f.arrTime}</div><div class="bs-code">${f.toCode}</div></div>
+    </div>`;
+
+  mMeta.innerHTML = `
+    <div class="bm-item"><div class="bm-label">Date</div><div class="bm-value">${fmtDate(departureInput.value)}</div></div>
+    <div class="bm-item"><div class="bm-label">Passengers</div><div class="bm-value">${pax} Adult${pax>1?'s':''}</div></div>
+    <div class="bm-item"><div class="bm-label">Stops</div><div class="bm-value">${f.stops===0?'Non-stop':f.stops+' stop'}</div></div>
+    <div class="bm-item"><div class="bm-label">Duration</div><div class="bm-value">${f.duration}</div></div>`;
+
+  mPricing.innerHTML = `
+    <div class="pb-row"><span>Base fare × ${pax}</span><span>$${(f.price*pax).toLocaleString()}</span></div>
+    <div class="pb-row"><span>Taxes</span><span>$${taxes.toLocaleString()}</span></div>
+    <div class="pb-row"><span>Booking fee</span><span>$${fees.toLocaleString()}</span></div>
+    <div class="pb-total"><span>Total</span><span>$${total.toLocaleString()}</span></div>`;
+}
+
+/* Validate step 2 */
+function validateStep2() {
+  const checks = [
+    { id:'pf-first',   ok: v => v.length > 1 },
+    { id:'pf-last',    ok: v => v.length > 1 },
+    { id:'pf-email',   ok: v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v) },
+    { id:'pf-passport',ok: v => v.length > 4 },
+    { id:'pf-card',    ok: v => v.replace(/\s/g,'').length >= 16 },
+    { id:'pf-expiry',  ok: v => /\d{2}\s*\/\s*\d{2}/.test(v) },
+  ];
+  let valid = true;
+  checks.forEach(c => {
+    const el = $(c.id);
+    const ok = c.ok(el.value.trim());
+    el.classList.toggle('err', !ok);
+    if (!ok) valid = false;
+  });
+  return valid;
+}
+
+/* Build step 3 (confirmation) */
+function buildStep3() {
+  const f     = selectedFlight;
+  const pax   = parseInt(paxInput.value);
+  const taxes = Math.round(f.price * 0.12 * pax);
+  const fees  = Math.round(f.price * 0.04 * pax);
+  const total = f.price * pax + taxes + fees;
+  confRef.textContent = genRef();
+  confBody.innerHTML  = `
+    <strong>${f.airline}</strong> · ${f.cls}<br>
+    ${fromInput.value} → ${toInput.value}<br>
+    ${fmtDate(departureInput.value)} · ${pax} passenger${pax>1?'s':''}<br><br>
+    <strong>Total charged: $${total.toLocaleString()}</strong><br>
+    Confirmation sent to <strong>${$('pf-email').value}</strong>`;
+}
+
+/* Button events */
+mNext.addEventListener('click', () => {
+  if (currentStep === 2 && !validateStep2()) return;
+  if (currentStep === 2) buildStep3();
+  currentStep++;
+  syncModal();
+});
+mBack.addEventListener('click', () => { currentStep--; syncModal(); });
+mDone.addEventListener('click', closeModal);
+modalX.addEventListener('click', closeModal);
+modalOverlay.addEventListener('click', e => { if (e.target === modalOverlay) closeModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+/* Card input formatting */
+$('pf-card').addEventListener('input', function() {
+  let v = this.value.replace(/\D/g,'').slice(0,16);
+  this.value = v.match(/.{1,4}/g)?.join(' ') || v;
+});
+$('pf-expiry').addEventListener('input', function() {
+  let v = this.value.replace(/\D/g,'');
+  if (v.length >= 3) v = v.slice(0,2) + ' / ' + v.slice(2,4);
+  this.value = v;
+});
+
+/* ════════════════════════════════════════════
+   DATA GENERATOR
+════════════════════════════════════════════ */
+function generateFlights(from, to) {
+  const AL = [
+    { name:'SkyLink Air',    initials:'SL', color:'#1d4ed8', cls:'Economy'      },
+    { name:'Nova Airways',   initials:'NA', color:'#0f766e', cls:'Economy Plus' },
+    { name:'Atlas Global',   initials:'AG', color:'#7c3aed', cls:'Business'     },
+    { name:'Pacific Jet',    initials:'PJ', color:'#b45309', cls:'Economy'      },
+    { name:'Meridian Air',   initials:'MA', color:'#0369a1', cls:'Economy'      },
+    { name:'Crescent Fly',   initials:'CF', color:'#be185d', cls:'Economy Plus' },
+    { name:'EuroWings Pro',  initials:'EW', color:'#15803d', cls:'Business'     },
+    { name:'Zenith Express', initials:'ZE', color:'#c2410c', cls:'Economy'      },
+  ];
+  const DEPS  = ['06:15','07:30','09:00','10:45','13:20','15:55','17:10','20:00'];
+  const DURS  = [390,415,360,450,380,430,370,460];
+  const MULT  = { 'Economy':1, 'Economy Plus':1.45, 'Business':3.1 };
+  const fCode = code(from), tCode = code(to);
+  const n = 6 + Math.floor(Math.random() * 3);
+  const flights = [];
+
+  for (let i=0; i<n; i++) {
+    const al   = AL[i % AL.length];
+    const dm   = t2m(DEPS[i]);
+    const dur  = DURS[i] + Math.floor(Math.random()*30) - 15;
+    const stops = al.cls==='Business' ? 0 : (i%3===0 ? 1 : 0);
+    const price = Math.round((320 + Math.floor(Math.random()*480)) * MULT[al.cls]);
+    flights.push({
+      id: `FL-${1000+i}`, airline:al.name, initials:al.initials, color:al.color, cls:al.cls,
+      fromCode:fCode, toCode:tCode,
+      depTime:m2t(dm), arrTime:m2t((dm+dur)%1440),
+      duration:fmtDur(dur), durMins:dur, price, stops, badge:'',
+    });
+  }
+
+  // Badges
+  const bP = [...flights].sort((a,b)=>a.price-b.price);   bP[0].badge='cheap';
+  const bD = [...flights].sort((a,b)=>a.durMins-b.durMins); if(bD[0].id!==bP[0].id) bD[0].badge='fast';
+  const bS = [...flights].sort((a,b)=>(a.price*.6+a.durMins*.8)-(b.price*.6+b.durMins*.8));
+  if (!bS[0].badge) bS[0].badge='best';
+
+  return flights;
+}
+
+/* ─── Helpers ──────────────────────────────────────────── */
+function code(s) { const m=s.match(/\(([A-Z]{2,4})\)/); return m?m[1]:s.trim().slice(0,3).toUpperCase(); }
+function t2m(t)  { const [h,m]=t.split(':').map(Number); return h*60+m; }
+function m2t(m)  { return `${String(Math.floor(m/60)%24).padStart(2,'0')}:${String(m%60).padStart(2,'0')}`; }
+function fmtDur(m){ return `${Math.floor(m/60)}h ${m%60}m`; }
+function toStr(d) { return d.toISOString().split('T')[0]; }
+function fmtDate(s){ if(!s)return''; return new Date(s+'T00:00:00').toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}); }
+function genRef() { return Array.from({length:6},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random()*32)]).join(''); }
+function shake(el){
+  let i=0; const S=[7,-7,5,-5,0];
+  const iv=setInterval(()=>{
+    el.style.transform=`translateX(${S[i++]}px)`;
+    if(i>=S.length){clearInterval(iv);el.style.transform='';el.focus();}
+  },65);
+}
+
+/* ════════════════════════════════════════════════════════
+   AUTH SYSTEM
+   Users stored in localStorage as av_users (array)
+   Active session stored as av_session (object)
+════════════════════════════════════════════════════════ */
+
+// ── DOM refs ───────────────────────────────────────────
+const authOverlay   = $('authOverlay');
+const authX         = $('authX');
+const navAuth       = $('navAuth');
+const tabSignIn     = $('tabSignIn');
+const tabSignUp     = $('tabSignUp');
+const panelSignIn   = $('panelSignIn');
+const panelSignUp   = $('panelSignUp');
+const siEmail       = $('si-email');
+const siPassword    = $('si-password');
+const siMsg         = $('siMsg');
+const siSubmit      = $('siSubmit');
+const suFirst       = $('su-first');
+const suLast        = $('su-last');
+const suEmail       = $('su-email');
+const suPassword    = $('su-password');
+const suConfirm     = $('su-confirm');
+const suMsg         = $('suMsg');
+const suSubmit      = $('suSubmit');
+const strengthFill  = $('strengthFill');
+const strengthLabel = $('strengthLabel');
+const switchToUp    = $('switchToSignUp');
+const switchToIn    = $('switchToSignIn');
+const toast         = $('toast');
+
+// ── Storage helpers ───────────────────────────────────
+function getUsers()   { try { return JSON.parse(localStorage.getItem('av_users') || '[]'); } catch(_){ return []; } }
+function saveUsers(u) { try { localStorage.setItem('av_users', JSON.stringify(u)); } catch(_){} }
+function getSession() { try { return JSON.parse(localStorage.getItem('av_session') || 'null'); } catch(_){ return null; } }
+function saveSession(s){ try { localStorage.setItem('av_session', JSON.stringify(s)); } catch(_){} }
+function clearSession(){ try { localStorage.removeItem('av_session'); } catch(_){} }
+
+// ── Simple hash (demo only — not cryptographic) ───────
+function simpleHash(str) {
+  let h = 5381;
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h) ^ str.charCodeAt(i);
+  return (h >>> 0).toString(36);
+}
+
+// ── Toast ─────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, duration = 3000) {
+  toast.textContent = msg;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), duration);
+}
+
+// ── Auth modal open / close ────────────────────────────
+function openAuthModal(tab = 'signin') {
+  clearAuthForms();
+  setAuthTab(tab);
+  authOverlay.classList.add('open');
+  document.body.style.overflow = 'hidden';
+  setTimeout(() => (tab === 'signin' ? siEmail : suFirst).focus(), 350);
+}
+function closeAuthModal() {
+  authOverlay.classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+authX.addEventListener('click', closeAuthModal);
+authOverlay.addEventListener('click', e => { if (e.target === authOverlay) closeAuthModal(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && authOverlay.classList.contains('open')) closeAuthModal(); });
+
+// ── Tab switching ─────────────────────────────────────
+function setAuthTab(which) {
+  const isIn = which === 'signin';
+  tabSignIn.classList.toggle('active', isIn);
+  tabSignUp.classList.toggle('active', !isIn);
+  panelSignIn.classList.toggle('active', isIn);
+  panelSignUp.classList.toggle('active', !isIn);
+}
+
+tabSignIn.addEventListener('click', () => setAuthTab('signin'));
+tabSignUp.addEventListener('click', () => setAuthTab('signup'));
+switchToUp.addEventListener('click', () => setAuthTab('signup'));
+switchToIn.addEventListener('click', () => setAuthTab('signin'));
+
+// ── Clear forms ───────────────────────────────────────
+function clearAuthForms() {
+  [siEmail, siPassword, suFirst, suLast, suEmail, suPassword, suConfirm].forEach(el => {
+    el.value = ''; el.classList.remove('auth-err');
+  });
+  showAuthMsg(siMsg, '', '');
+  showAuthMsg(suMsg, '', '');
+  setStrength('');
+}
+
+function showAuthMsg(el, type, text) {
+  el.textContent = text;
+  el.className   = 'auth-msg' + (text ? ' show ' + type : '');
+}
+
+// ── Password visibility toggle ─────────────────────────
+document.querySelectorAll('.pw-eye').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const inp = $(btn.dataset.target);
+    inp.type  = inp.type === 'password' ? 'text' : 'password';
+    btn.textContent = inp.type === 'password' ? '👁' : '🙈';
+  });
+});
+
+// ── Password strength meter ────────────────────────────
+suPassword.addEventListener('input', () => setStrength(suPassword.value));
+
+function setStrength(pw) {
+  let score = 0;
+  if (pw.length >= 6)  score++;
+  if (pw.length >= 10) score++;
+  if (/[A-Z]/.test(pw)) score++;
+  if (/[0-9]/.test(pw)) score++;
+  if (/[^A-Za-z0-9]/.test(pw)) score++;
+
+  const levels = [
+    { w:'0%',   bg:'#e2eaf5', label:'Password strength' },
+    { w:'25%',  bg:'#ef4444', label:'Weak' },
+    { w:'50%',  bg:'#f97316', label:'Fair' },
+    { w:'75%',  bg:'#eab308', label:'Good' },
+    { w:'100%', bg:'#22c55e', label:'Strong 💪' },
+  ];
+  const l = levels[Math.min(score, 4)];
+  strengthFill.style.width      = pw ? l.w  : '0%';
+  strengthFill.style.background = l.bg;
+  strengthLabel.textContent     = pw ? l.label : 'Password strength';
+}
+
+// ── Sign In ───────────────────────────────────────────
+siSubmit.addEventListener('click', handleSignIn);
+siEmail.addEventListener('keydown',    e => { if(e.key==='Enter') siPassword.focus(); });
+siPassword.addEventListener('keydown', e => { if(e.key==='Enter') handleSignIn(); });
+
+function handleSignIn() {
+  const email = siEmail.value.trim().toLowerCase();
+  const pw    = siPassword.value;
+  let valid   = true;
+
+  siEmail.classList.remove('auth-err');
+  siPassword.classList.remove('auth-err');
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    siEmail.classList.add('auth-err'); valid = false;
+  }
+  if (!pw) { siPassword.classList.add('auth-err'); valid = false; }
+  if (!valid) { showAuthMsg(siMsg, 'error', 'Please fill in all fields correctly.'); return; }
+
+  const users = getUsers();
+  const user  = users.find(u => u.email === email && u.hash === simpleHash(pw));
+
+  if (!user) {
+    showAuthMsg(siMsg, 'error', '✕ Incorrect email or password. Try again.');
+    siPassword.classList.add('auth-err');
+    shake(siPassword);
+    return;
+  }
+
+  // Success
+  saveSession({ name: user.name, email: user.email, first: user.first });
+  closeAuthModal();
+  updateNavForUser(user);
+  showToast(`👋 Welcome back, ${user.first}!`);
+}
+
+// ── Sign Up ───────────────────────────────────────────
+suSubmit.addEventListener('click', handleSignUp);
+suConfirm.addEventListener('keydown', e => { if(e.key==='Enter') handleSignUp(); });
+
+function handleSignUp() {
+  const first = suFirst.value.trim();
+  const last  = suLast.value.trim();
+  const email = suEmail.value.trim().toLowerCase();
+  const pw    = suPassword.value;
+  const pw2   = suConfirm.value;
+  let   valid = true;
+
+  [suFirst, suLast, suEmail, suPassword, suConfirm].forEach(el => el.classList.remove('auth-err'));
+
+  if (first.length < 2) { suFirst.classList.add('auth-err'); valid = false; }
+  if (last.length  < 2) { suLast.classList.add('auth-err');  valid = false; }
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { suEmail.classList.add('auth-err'); valid = false; }
+  if (pw.length < 6)    { suPassword.classList.add('auth-err'); valid = false; }
+  if (pw !== pw2)       { suConfirm.classList.add('auth-err');  valid = false; }
+
+  if (!valid) {
+    const msg = pw !== pw2 ? '✕ Passwords do not match.' : '✕ Please fill all fields (password min 6 chars).';
+    showAuthMsg(suMsg, 'error', msg); return;
+  }
+
+  // Check duplicate
+  const users = getUsers();
+  if (users.find(u => u.email === email)) {
+    suEmail.classList.add('auth-err');
+    showAuthMsg(suMsg, 'error', '✕ An account with this email already exists.');
+    return;
+  }
+
+  // Create account
+  const newUser = { first, last, name: `${first} ${last}`, email, hash: simpleHash(pw) };
+  users.push(newUser);
+  saveUsers(users);
+  saveSession({ name: newUser.name, email: newUser.email, first: newUser.first });
+
+  closeAuthModal();
+  updateNavForUser(newUser);
+  showToast(`✅ Account created! Welcome, ${first}!`);
+}
+
+// ── Update navbar based on session ────────────────────
+function updateNavForUser(user) {
+  const initials = (user.first[0] + (user.name.split(' ')[1]?.[0] || '')).toUpperCase();
+  navAuth.innerHTML = `
+    <button class="user-btn" id="userMenuBtn" aria-haspopup="true" aria-expanded="false">
+      <div class="user-avatar">${initials}</div>
+      <span>${user.first}</span>
+      <span style="font-size:.65rem;color:var(--grey);margin-left:-.1rem">▾</span>
+    </button>
+    <div class="user-dropdown" id="userDropdown">
+      <div class="dd-header">
+        <div class="dd-name">${user.name}</div>
+        <div class="dd-email">${user.email}</div>
+      </div>
+      <button class="dd-item" onclick="showToast('My Trips coming soon!')"><span class="dd-icon">✈️</span> My Trips</button>
+      <button class="dd-item" onclick="showToast('Saved flights coming soon!')"><span class="dd-icon">❤️</span> Saved Flights</button>
+      <button class="dd-item" onclick="showToast('Settings coming soon!')"><span class="dd-icon">⚙️</span> Settings</button>
+      <button class="dd-item danger" id="logoutBtn"><span class="dd-icon">🚪</span> Sign Out</button>
+    </div>`;
+
+  // Toggle dropdown
+  $('userMenuBtn').addEventListener('click', e => {
+    e.stopPropagation();
+    const dd = $('userDropdown');
+    const open = dd.classList.toggle('open');
+    $('userMenuBtn').setAttribute('aria-expanded', open);
+  });
+  document.addEventListener('click', () => {
+    const dd = $('userDropdown');
+    if (dd) { dd.classList.remove('open'); $('userMenuBtn')?.setAttribute('aria-expanded', 'false'); }
+  });
+
+  // Logout
+  $('logoutBtn').addEventListener('click', () => {
+    clearSession();
+    navAuth.innerHTML = `<button class="nav-cta" id="navSignInBtn">Sign In</button>`;
+    $('navSignInBtn').addEventListener('click', () => openAuthModal('signin'));
+    showToast('👋 You have been signed out.');
+  });
+}
+
+// ── Wire the Sign In nav button ────────────────────────
+$('navSignInBtn').addEventListener('click', () => openAuthModal('signin'));
+
+// ── Restore session on page load ───────────────────────
+(function restoreSession() {
+  const session = getSession();
+  if (session) updateNavForUser(session);
+})();
+</script>
+</body>
+</html>
